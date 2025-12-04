@@ -3,8 +3,9 @@
 @import "tw-animate-css";
 
 @theme {
-    --font-sans: "Mona Sans", ui-sans-serif, system-ui, sans-serif,
-    "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+    --font-sans:
+        "Mona Sans", ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji",
+        "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
     --color-dark-200: #475467;
     --color-light-blue-100: #c1d3f81a;
     --color-light-blue-200: #a7bff14d;
@@ -112,8 +113,9 @@ form {
         @apply relative p-8 text-center transition-all duration-700 cursor-pointer bg-white rounded-2xl min-h-[208px];
     }
     .uploader-selected-file {
-        @apply flex items-center justify-between p-3 bg-gray-50 rounded-2xl;
+        @apply flex items-center justify-between p-3 bg-gray-50/50 rounded-2xl;
     }
+    /* Changed by Dhwaj Sharma, for Fileuploader section of resume upload form */
 }
 
 @utility bg-gradient {
