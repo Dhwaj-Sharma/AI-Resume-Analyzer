@@ -18,6 +18,10 @@
     --color-badge-red-text: #752522;
     --color-badge-yellow-text: #73321b;
 }
+body::-webkit-scrollbar {
+    display: none;
+    scrollbar-width: none;
+}
 
 html,
 body {

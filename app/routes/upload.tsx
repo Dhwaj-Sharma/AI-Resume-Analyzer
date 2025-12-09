@@ -1,8 +1,15 @@
 import { useState, type FormEvent } from "react";
 import Navbar from "../components/Navbar";
 import FileUploader from "../components/FileUploader";
+import { usePuterStore } from "~/lib/puter";
+import { useNavigate } from "react-router";
+import { convertPdfToImage } from "~/lib/pdf2img";
+import { generateUUID } from "~/lib/utils";
+import { prepareInstructions } from "constants/index";
 
 const upload = () => {
+    const { auth, isLoading, fs, ai, kv } = usePuterStore();
+    const navigate = useNavigate();
     const [isProcessing, setIsProcessing] = useState(false);
     const [statusText, setStatusText] = useState(
         "Upload your Resume to get Started"
@@ -13,6 +20,72 @@ const upload = () => {
         setFile(file);
     };
 
+    const handleAnalyse = async ({
+        companyName,
+        jobTitle,
+        jobDescription,
+        file,
+    }: {
+        companyName: string;
+        jobTitle: string;
+        jobDescription: string;
+        file: File;
+    }) => {
+        setIsProcessing(true);
+        setStatusText("Uploading the file...");
+        const uploadedFile = await fs.upload([file]);
+        if (!uploadedFile)
+            return setStatusText("File upload failed. Please try again.");
+        setStatusText("Converting to image...");
+        console.log("Uploaded file:", file, "type:", file.type);
+
+        const imageFile = await convertPdfToImage(file);
+        if (!imageFile.file)
+            return setStatusText("PDF to Image conversion failed.");
+
+        setStatusText("Uploading the Image...");
+        const uploadedImage = await fs.upload([imageFile.file]);
+
+        if (!uploadedImage)
+            return setStatusText("Image upload failed. Please try again.");
+
+        setStatusText("Preparing data...");
+
+        const uuid = generateUUID();
+
+        const data = {
+            id: uuid,
+            resumePath: uploadedFile.path,
+            imagePath: uploadedImage.path,
+            companyName,
+            jobTitle,
+            jobDescription,
+            feedback: "",
+        };
+
+        await kv.set(`resume: ${uuid}`, JSON.stringify(data));
+        setStatusText("Analyzing Resume... This may take a few minutes.");
+
+        const feedback = await ai.feedback(
+            uploadedFile.path,
+            prepareInstructions({ jobTitle, jobDescription })
+        );
+
+        if (!feedback)
+            return setStatusText("AI Analysis failed. Please try again.");
+
+        const feedbackText =
+            typeof feedback.message.content === "string"
+                ? feedback.message.content
+                : feedback.message.content[0].text;
+
+        data.feedback = JSON.parse(feedbackText);
+
+        await kv.set(`resume: ${uuid}`, JSON.stringify(data));
+        setStatusText("Analysis complete! Redirecting...");
+        console.log("Feedback:", data);
+    };
+
     const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
         e.preventDefault();
         const form = e.currentTarget.closest("form");
@@ -21,6 +94,9 @@ const upload = () => {
         const companyName = formData.get("company-name") as string;
         const jobTitle = formData.get("job-title") as string;
         const jobDescription = formData.get("job-description") as string;
+
+        if (!file) return;
+        handleAnalyse({ companyName, jobTitle, jobDescription, file });
     };
 
     return (
