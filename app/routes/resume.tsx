@@ -87,8 +87,8 @@ const resume = () => {
                         <div className="flex flex-col gap-8 animate-in fade-in duration-1000">
                             <Summary feedback={feedback} />
                             <ATS
-                                score={feedback.padStart.score || 0}
-                                suggestions={feedback.padStart.tips || []}
+                                score={feedback.overallScore || 0}
+                                suggestions={feedback.content.tips || []}
                             />
                             <Details feedback={feedback} />
                         </div>
